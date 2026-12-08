@@ -6,6 +6,7 @@ import java.util.Optional;
 import com.example.jdbitest.model.Customer;
 import com.example.jdbitest.model.NewOrderLine;
 import com.example.jdbitest.model.Order;
+import com.example.jdbitest.model.OrderSummary;
 import com.example.jdbitest.model.Product;
 import org.jdbi.v3.core.mapper.reflect.ConstructorMapper;
 import org.jdbi.v3.sqlobject.SqlObject;
@@ -62,6 +63,16 @@ public interface OrderRepository extends SqlObject {
     @RegisterConstructorMapper(value = Product.class, prefix = "p")
     @UseRowReducer(OrderReducer.class)
     Optional<Order> findById(long id);
+
+    // Exercise 1 (see README): replace this method with your own join.
+    default List<Order> findByCustomerId(long customerId) {
+        throw new UnsupportedOperationException("Exercise 1 is not solved yet");
+    }
+
+    // Exercise 2 (see README): replace this method with your own join.
+    default List<OrderSummary> findByProductId(long productId) {
+        throw new UnsupportedOperationException("Exercise 2 is not solved yet");
+    }
 
     // Deliberately uses the fluent API, so it can be compared with the annotated findById.
     default List<Order> findAll() {

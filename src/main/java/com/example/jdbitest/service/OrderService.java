@@ -4,8 +4,13 @@ import java.util.List;
 
 import com.example.jdbitest.model.NewOrderLine;
 import com.example.jdbitest.model.Order;
+import com.example.jdbitest.model.OrderSummary;
+import com.example.jdbitest.repository.CustomerRepository;
 import com.example.jdbitest.repository.OrderRepository;
+import com.example.jdbitest.repository.ProductRepository;
+import com.example.jdbitest.service.exception.CustomerNotFoundException;
 import com.example.jdbitest.service.exception.OrderNotFoundException;
+import com.example.jdbitest.service.exception.ProductNotFoundException;
 import com.example.jdbitest.service.exception.UnknownCustomerException;
 import com.example.jdbitest.service.exception.UnknownProductException;
 import org.springframework.stereotype.Service;
@@ -15,9 +20,13 @@ import org.springframework.transaction.annotation.Transactional;
 public class OrderService {
 
     private final OrderRepository orders;
+    private final CustomerRepository customers;
+    private final ProductRepository products;
 
-    public OrderService(OrderRepository orders) {
+    public OrderService(OrderRepository orders, CustomerRepository customers, ProductRepository products) {
         this.orders = orders;
+        this.customers = customers;
+        this.products = products;
     }
 
     @Transactional
@@ -36,6 +45,18 @@ public class OrderService {
     @Transactional(readOnly = true)
     public List<Order> list() {
         return orders.findAll();
+    }
+
+    @Transactional(readOnly = true)
+    public List<Order> listByCustomer(long customerId) {
+        customers.findById(customerId).orElseThrow(() -> new CustomerNotFoundException(customerId));
+        return orders.findByCustomerId(customerId);
+    }
+
+    @Transactional(readOnly = true)
+    public List<OrderSummary> listByProduct(long productId) {
+        products.findById(productId).orElseThrow(() -> new ProductNotFoundException(productId));
+        return orders.findByProductId(productId);
     }
 
     @Transactional

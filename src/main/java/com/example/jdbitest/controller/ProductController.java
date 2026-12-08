@@ -4,6 +4,7 @@ import java.net.URI;
 import java.util.List;
 
 import com.example.jdbitest.model.Product;
+import com.example.jdbitest.service.OrderService;
 import com.example.jdbitest.service.ProductService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
@@ -24,8 +25,11 @@ public class ProductController {
 
     private final ProductService productService;
 
-    public ProductController(ProductService productService) {
+    private final OrderService orderService;
+
+    public ProductController(ProductService productService, OrderService orderService) {
         this.productService = productService;
+        this.orderService = orderService;
     }
 
     @PostMapping
@@ -43,6 +47,11 @@ public class ProductController {
     @GetMapping
     List<ProductResponse> list() {
         return productService.list().stream().map(ProductResponse::from).toList();
+    }
+
+    @GetMapping("/{id}/orders")
+    List<OrderSummaryResponse> listOrders(@PathVariable long id) {
+        return orderService.listByProduct(id).stream().map(OrderSummaryResponse::from).toList();
     }
 
     @PutMapping("/{id}")

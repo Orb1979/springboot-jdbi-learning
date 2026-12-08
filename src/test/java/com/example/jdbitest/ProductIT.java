@@ -96,6 +96,13 @@ class ProductIT {
     }
 
     @Test
+    void shouldReturnNotFound_whenListingOrdersOfMissingProduct() {
+        client.get().uri("/products/999999/orders").exchange()
+                .expectStatus().isNotFound()
+                .expectBody().jsonPath("$.detail").isEqualTo("Product 999999 not found");
+    }
+
+    @Test
     void shouldReturnNotFound_whenUpdatingMissingProduct() {
         client.put().uri("/products/999999")
                 .contentType(MediaType.APPLICATION_JSON)

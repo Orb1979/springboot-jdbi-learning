@@ -21,23 +21,25 @@ applied only when the database volume is first created.
 
 ## API
 
-| Method   | Path              | Success          |
-|----------|-------------------|------------------|
-| `POST`   | `/customers`      | `201` + Location |
-| `GET`    | `/customers`      | `200`            |
-| `GET`    | `/customers/{id}` | `200`            |
-| `PUT`    | `/customers/{id}` | `200`            |
-| `DELETE` | `/customers/{id}` | `204`            |
-| `POST`   | `/products`       | `201` + Location |
-| `GET`    | `/products`       | `200`            |
-| `GET`    | `/products/{id}`  | `200`            |
-| `PUT`    | `/products/{id}`  | `200`            |
-| `DELETE` | `/products/{id}`  | `204`            |
-| `POST`   | `/orders`         | `201` + Location |
-| `GET`    | `/orders`         | `200`            |
-| `GET`    | `/orders/{id}`    | `200`            |
-| `PUT`    | `/orders/{id}`    | `200`            |
-| `DELETE` | `/orders/{id}`    | `204`            |
+| Method   | Path                     | Success          |
+|----------|--------------------------|------------------|
+| `POST`   | `/customers`             | `201` + Location |
+| `GET`    | `/customers`             | `200`            |
+| `GET`    | `/customers/{id}`        | `200`            |
+| `GET`    | `/customers/{id}/orders` | `200`            |
+| `PUT`    | `/customers/{id}`        | `200`            |
+| `DELETE` | `/customers/{id}`        | `204`            |
+| `POST`   | `/products`              | `201` + Location |
+| `GET`    | `/products`              | `200`            |
+| `GET`    | `/products/{id}`         | `200`            |
+| `GET`    | `/products/{id}/orders`  | `200`            |
+| `PUT`    | `/products/{id}`         | `200`            |
+| `DELETE` | `/products/{id}`         | `204`            |
+| `POST`   | `/orders`                | `201` + Location |
+| `GET`    | `/orders`                | `200`            |
+| `GET`    | `/orders/{id}`           | `200`            |
+| `PUT`    | `/orders/{id}`           | `200`            |
+| `DELETE` | `/orders/{id}`           | `204`            |
 
 ```sh
 curl -i localhost:8080/customers -H 'Content-Type: application/json' \
@@ -97,10 +99,33 @@ erDiagram
 
 The database does not itself require an order to have a line; the API enforces that.
 
+## Exercises
+
+Practise joins by writing the queries behind two endpoints. Each is an unimplemented method in
+`OrderRepository`, and its endpoint answers `500` until you replace it, for example with an
+`@SqlQuery` method or the fluent API. An unknown id already gives `404`.
+
+1. **A customer's orders with their lines** - `findByCustomerId`, behind
+   `GET /customers/{id}/orders`. Return the same shape as `GET /orders/{id}`, with orders sorted by
+   id and lines by product id. A customer with no orders gives `[]`.
+2. **The orders containing a product, with who placed them** - `findByProductId`, behind
+   `GET /products/{id}/orders`. Return each order's `id`, `placedAt` and `customer`, sorted by order
+   id. A product that was never ordered gives `[]`.
+
+Run the exercise tests, which fail until the queries are right:
+
+```sh
+./mvnw verify -Pexercises
+```
+
+A migration adds sample customers, products and orders to try the endpoints with, including a
+customer with no orders and a product that was never ordered. Look up their ids with
+`GET /customers` and `GET /products`.
+
 ## Test
 
 ```sh
 ./mvnw verify
 ```
 
-The tests start their own PostgreSQL with Testcontainers, so Docker must be running.
+This leaves out the exercise tests. The tests start their own PostgreSQL with Testcontainers, so Docker must be running.

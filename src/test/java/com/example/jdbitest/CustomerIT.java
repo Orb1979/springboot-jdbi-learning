@@ -94,6 +94,13 @@ class CustomerIT {
                 .expectBody().jsonPath("$.detail").isEqualTo("Customer 999999 not found");
     }
 
+    @Test
+    void shouldReturnNotFound_whenListingOrdersOfMissingCustomer() {
+        client.get().uri("/customers/999999/orders").exchange()
+                .expectStatus().isNotFound()
+                .expectBody().jsonPath("$.detail").isEqualTo("Customer 999999 not found");
+    }
+
     @ParameterizedTest
     @CsvSource({
         "'', ada@example.com",

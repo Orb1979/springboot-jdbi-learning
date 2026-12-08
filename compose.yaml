@@ -1,0 +1,20 @@
+services:
+  postgres:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_DB: jdbitest
+      POSTGRES_USER: ${DB_USERNAME:-jdbitest}
+      # Local development only; override with DB_PASSWORD.
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-jdbitest}
+    ports:
+      - "127.0.0.1:${DB_PORT:-5432}:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql
+    healthcheck:
+      # TCP, because the temporary server used during first-time setup only listens on the socket.
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 2s
+      retries: 30
+
+volumes:
+  postgres-data:

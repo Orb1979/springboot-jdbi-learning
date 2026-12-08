@@ -1,1 +1,45 @@
 # jdbi-test
+
+A REST API for learning to write joins with JDBI. Domain terms are in `GLOSSARY.md`.
+
+Java 21, Spring Boot, JDBI (SQL Object API), Flyway and PostgreSQL.
+
+## Run
+
+You need JDK 21 and Docker.
+
+```sh
+docker compose up -d --wait
+./mvnw spring-boot:run
+```
+
+Flyway applies the migrations on startup. The API listens on http://localhost:8080.
+
+The database defaults are for local development only. Set `DB_USERNAME`, `DB_PASSWORD` or
+`DB_PORT` (default `5432`) for both commands to override them. The username and password are
+applied only when the database volume is first created.
+
+## API
+
+| Method   | Path              | Success          |
+|----------|-------------------|------------------|
+| `POST`   | `/customers`      | `201` + Location |
+| `GET`    | `/customers`      | `200`            |
+| `GET`    | `/customers/{id}` | `200`            |
+| `PUT`    | `/customers/{id}` | `200`            |
+| `DELETE` | `/customers/{id}` | `204`            |
+
+```sh
+curl -i localhost:8080/customers -H 'Content-Type: application/json' \
+  -d '{"name": "Ada Lovelace", "email": "ada@example.com"}'
+```
+
+Both fields are required. Emails are unique, ignoring case (`409` on a duplicate).
+
+## Test
+
+```sh
+./mvnw verify
+```
+
+The tests start their own PostgreSQL with Testcontainers, so Docker must be running.

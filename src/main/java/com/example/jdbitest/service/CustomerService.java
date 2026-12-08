@@ -5,6 +5,8 @@ import java.util.function.Supplier;
 
 import com.example.jdbitest.model.Customer;
 import com.example.jdbitest.repository.CustomerRepository;
+import com.example.jdbitest.service.exception.CustomerNotFoundException;
+import com.example.jdbitest.service.exception.DuplicateEmailException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 

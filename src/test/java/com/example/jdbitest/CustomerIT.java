@@ -127,6 +127,22 @@ class CustomerIT {
         update(alan, "Alan Turing", "ada@example.com").expectStatus().isEqualTo(HttpStatus.CONFLICT);
     }
 
+    @Test
+    void shouldTrimNameAndEmail_whenCreatingAndUpdating() {
+        URI location = create("  Ada Lovelace ", " ada@example.com  ");
+
+        client.get().uri(location).exchange()
+                .expectBody()
+                .jsonPath("$.name").isEqualTo("Ada Lovelace")
+                .jsonPath("$.email").isEqualTo("ada@example.com");
+
+        update(location, " Ada King  ", "  countess@example.com ")
+                .expectStatus().isOk()
+                .expectBody()
+                .jsonPath("$.name").isEqualTo("Ada King")
+                .jsonPath("$.email").isEqualTo("countess@example.com");
+    }
+
     private RestTestClient.ResponseSpec update(URI location, String name, String email) {
         return client.put().uri(location)
                 .contentType(MediaType.APPLICATION_JSON)

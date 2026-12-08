@@ -162,6 +162,23 @@ class ProductIT {
                 .expectStatus().isBadRequest();
     }
 
+    @Test
+    void shouldTrimName_whenCreatingAndUpdating() {
+        URI location = create("""
+                {"name": "  Desk ", "price": 1}""");
+
+        client.get().uri(location).exchange()
+                .expectBody().jsonPath("$.name").isEqualTo("Desk");
+
+        client.put().uri(location)
+                .contentType(MediaType.APPLICATION_JSON)
+                .body("""
+                        {"name": " Lamp  ", "price": 1}""")
+                .exchange()
+                .expectStatus().isOk()
+                .expectBody().jsonPath("$.name").isEqualTo("Lamp");
+    }
+
     private URI create(String body) {
         URI location = client.post().uri("/products")
                 .contentType(MediaType.APPLICATION_JSON)

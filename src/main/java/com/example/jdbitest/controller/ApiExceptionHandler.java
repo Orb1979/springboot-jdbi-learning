@@ -1,9 +1,9 @@
 package com.example.jdbitest.controller;
 
-import com.example.jdbitest.service.CustomerNotFoundException;
-import com.example.jdbitest.service.DuplicateEmailException;
-import com.example.jdbitest.service.DuplicateProductNameException;
-import com.example.jdbitest.service.ProductNotFoundException;
+import com.example.jdbitest.service.exception.CustomerNotFoundException;
+import com.example.jdbitest.service.exception.DuplicateEmailException;
+import com.example.jdbitest.service.exception.DuplicateProductNameException;
+import com.example.jdbitest.service.exception.ProductNotFoundException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import org.springframework.web.bind.annotation.ExceptionHandler;

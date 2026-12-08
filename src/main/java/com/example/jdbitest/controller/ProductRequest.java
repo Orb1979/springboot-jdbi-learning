@@ -11,4 +11,9 @@ import jakarta.validation.constraints.Size;
 public record ProductRequest(
         @NotBlank @Size(max = 100) String name,
         @NotNull @PositiveOrZero @Digits(integer = 8, fraction = 2) BigDecimal price) {
+
+    // Trimmed on construction so that validation and uniqueness see the stored value.
+    public ProductRequest {
+        name = Strings.strip(name);
+    }
 }

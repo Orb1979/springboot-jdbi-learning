@@ -1,4 +1,4 @@
-package com.example.jdbitest.service;
+package com.example.jdbitest.service.exception;
 
 public class CustomerNotFoundException extends RuntimeException {
 

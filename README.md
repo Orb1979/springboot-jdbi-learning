@@ -40,7 +40,7 @@ curl -i localhost:8080/customers -H 'Content-Type: application/json' \
 ```
 
 A customer has a `name` and an `email`; a product has a `name` and a `price` (zero or more, at most
-two decimals). All fields are required. Customer emails and product names are unique, ignoring case
+two decimals). All fields are required. Leading and trailing whitespace is trimmed from text fields. Customer emails and product names are unique, ignoring case
 (`409` on a duplicate).
 
 ## Test

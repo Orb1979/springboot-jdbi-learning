@@ -6,6 +6,8 @@ import java.util.function.Supplier;
 
 import com.example.jdbitest.model.Product;
 import com.example.jdbitest.repository.ProductRepository;
+import com.example.jdbitest.service.exception.DuplicateProductNameException;
+import com.example.jdbitest.service.exception.ProductNotFoundException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 

@@ -34,7 +34,10 @@ applied only when the database volume is first created.
 | `PUT`    | `/products/{id}`  | `200`            |
 | `DELETE` | `/products/{id}`  | `204`            |
 | `POST`   | `/orders`         | `201` + Location |
+| `GET`    | `/orders`         | `200`            |
 | `GET`    | `/orders/{id}`    | `200`            |
+| `PUT`    | `/orders/{id}`    | `200`            |
+| `DELETE` | `/orders/{id}`    | `204`            |
 
 ```sh
 curl -i localhost:8080/customers -H 'Content-Type: application/json' \
@@ -48,6 +51,13 @@ two decimals). All fields are required. Leading and trailing whitespace is trimm
 An order needs a `customerId` and at least one line, each with a `productId` and a positive
 `quantity`. A product may appear only once per order, and an unknown customer or product gives `422`.
 Each line keeps the product's price at the time of ordering as `unitPrice`.
+
+`PUT /orders/{id}` takes only `lines` and replaces them; the customer cannot change. Products already
+on the order keep their original price, and newly added ones get the current price. Deleting an order
+deletes its lines. Deleting a customer with orders, or a product that is on an order, gives `409`.
+
+`OrderRepository` shows the same join twice, for comparison: `findById` uses the SQL Object API and
+`findAll` the fluent API.
 
 ```sh
 curl -i localhost:8080/orders -H 'Content-Type: application/json' \

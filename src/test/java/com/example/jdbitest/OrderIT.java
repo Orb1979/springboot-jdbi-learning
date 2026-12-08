@@ -65,12 +65,7 @@ class OrderIT {
     void shouldKeepOrderedPrice_whenProductPriceChanges() {
         URI location = createdLocation(place(order(ada, line(keyboard, 1))));
 
-        client.put().uri("/products/" + keyboard)
-                .contentType(MediaType.APPLICATION_JSON)
-                .body("""
-                        {"name": "Keyboard", "price": 59.95}""")
-                .exchange()
-                .expectStatus().isOk();
+        changePrice(keyboard, "Keyboard", "59.95");
 
         client.get().uri(location).exchange()
                 .expectBody()
@@ -106,8 +101,8 @@ class OrderIT {
                 .expectStatus().isEqualTo(HttpStatus.UNPROCESSABLE_CONTENT)
                 .expectBody().jsonPath("$.detail").isEqualTo("Product 999999 does not exist");
 
-        // Orders cannot be listed through the API, so the rollback is only visible in the table.
-        assertThat(jdbcClient.sql("SELECT count(*) FROM orders").query(Long.class).single()).isZero();
+        client.get().uri("/orders").exchange()
+                .expectBody().jsonPath("$.length()").isEqualTo(0);
     }
 
     @Test
@@ -115,6 +110,136 @@ class OrderIT {
         client.get().uri("/orders/999999").exchange()
                 .expectStatus().isNotFound()
                 .expectBody().jsonPath("$.detail").isEqualTo("Order 999999 not found");
+    }
+
+    @Test
+    void shouldListOrdersWithTheirLines() {
+        place(order(ada, line(keyboard, 2), line(desk, 1))).expectStatus().isCreated();
+        place(order(ada, line(desk, 3))).expectStatus().isCreated();
+
+        client.get().uri("/orders").exchange()
+                .expectStatus().isOk()
+                .expectBody()
+                .jsonPath("$.length()").isEqualTo(2)
+                .jsonPath("$[0].customer.name").isEqualTo("Ada Lovelace")
+                .jsonPath("$[0].lines.length()").isEqualTo(2)
+                .jsonPath("$[1].lines.length()").isEqualTo(1)
+                .jsonPath("$[1].lines[0].product.name").isEqualTo("Desk")
+                .jsonPath("$[1].lines[0].quantity").isEqualTo(3);
+    }
+
+    @Test
+    void shouldReplaceLines_keepingOriginalPriceForProductsAlreadyOrdered() {
+        long mouse = createdId("/products", """
+                {"name": "Mouse", "price": 10.00}""");
+        URI location = createdLocation(place(order(ada, line(keyboard, 1), line(desk, 1))));
+        changePrice(keyboard, "Keyboard", "59.95");
+        changePrice(mouse, "Mouse", "12.50");
+
+        replaceLines(location, line(keyboard, 4), line(mouse, 2)).expectStatus().isOk();
+
+        client.get().uri(location).exchange()
+                .expectBody()
+                .jsonPath("$.lines.length()").isEqualTo(2)
+                .jsonPath("$.lines[0].product.name").isEqualTo("Keyboard")
+                .jsonPath("$.lines[0].quantity").isEqualTo(4)
+                .jsonPath("$.lines[0].unitPrice").isEqualTo(49.95)
+                .jsonPath("$.lines[1].product.name").isEqualTo("Mouse")
+                .jsonPath("$.lines[1].unitPrice").isEqualTo(12.5);
+    }
+
+    @Test
+    void shouldKeepCustomer_whenUpdateNamesAnotherOne() {
+        long alan = createdId("/customers", """
+                {"name": "Alan Turing", "email": "alan@example.com"}""");
+        URI location = createdLocation(place(order(ada, line(keyboard, 1))));
+
+        put(location, order(alan, line(desk, 1)))
+                .expectStatus().isOk()
+                .expectBody().jsonPath("$.customer.name").isEqualTo("Ada Lovelace");
+    }
+
+    @Test
+    void shouldLeaveOrderUnchanged_whenUpdateNamesUnknownProduct() {
+        URI location = createdLocation(place(order(ada, line(keyboard, 1))));
+
+        replaceLines(location, line(desk, 1), line(999999, 1))
+                .expectStatus().isEqualTo(HttpStatus.UNPROCESSABLE_CONTENT);
+
+        client.get().uri(location).exchange()
+                .expectBody()
+                .jsonPath("$.lines.length()").isEqualTo(1)
+                .jsonPath("$.lines[0].product.name").isEqualTo("Keyboard");
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {
+        "{}",
+        "{\"lines\": []}",
+        "{\"lines\": [{\"productId\": 1, \"quantity\": 0}]}",
+        "{\"lines\": [{\"productId\": 1, \"quantity\": 1}, {\"productId\": 1, \"quantity\": 2}]}",
+    })
+    void shouldRejectInvalidUpdate(String body) {
+        URI location = createdLocation(place(order(ada, line(keyboard, 1))));
+
+        put(location, body).expectStatus().isBadRequest();
+    }
+
+    @Test
+    void shouldReturnNotFound_whenUpdatingMissingOrder() {
+        replaceLines(URI.create("/orders/999999"), line(keyboard, 1)).expectStatus().isNotFound();
+    }
+
+    @Test
+    void shouldDeleteOrderAndItsLines() {
+        URI location = createdLocation(place(order(ada, line(keyboard, 1))));
+
+        client.delete().uri(location).exchange().expectStatus().isNoContent();
+
+        client.get().uri(location).exchange().expectStatus().isNotFound();
+        // The product is free again only if the order's lines are gone.
+        client.delete().uri("/products/" + keyboard).exchange().expectStatus().isNoContent();
+    }
+
+    @Test
+    void shouldReturnNotFound_whenDeletingMissingOrder() {
+        client.delete().uri("/orders/999999").exchange().expectStatus().isNotFound();
+    }
+
+    @Test
+    void shouldReturnConflict_whenDeletingCustomerWithOrders() {
+        place(order(ada, line(keyboard, 1))).expectStatus().isCreated();
+
+        client.delete().uri("/customers/" + ada).exchange()
+                .expectStatus().isEqualTo(HttpStatus.CONFLICT)
+                .expectBody().jsonPath("$.detail").isEqualTo("Customer " + ada + " has orders");
+    }
+
+    @Test
+    void shouldReturnConflict_whenDeletingOrderedProduct() {
+        place(order(ada, line(keyboard, 1))).expectStatus().isCreated();
+
+        client.delete().uri("/products/" + keyboard).exchange()
+                .expectStatus().isEqualTo(HttpStatus.CONFLICT)
+                .expectBody().jsonPath("$.detail").isEqualTo("Product " + keyboard + " is on an order");
+    }
+
+    private void changePrice(long productId, String name, String price) {
+        put(URI.create("/products/" + productId), """
+                {"name": "%s", "price": %s}""".formatted(name, price))
+                .expectStatus().isOk();
+    }
+
+    private RestTestClient.ResponseSpec replaceLines(URI order, String... lines) {
+        return put(order, """
+                {"lines": [%s]}""".formatted(String.join(",", lines)));
+    }
+
+    private RestTestClient.ResponseSpec put(URI uri, String body) {
+        return client.put().uri(uri)
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(body)
+                .exchange();
     }
 
     private static String order(long customerId, String... lines) {

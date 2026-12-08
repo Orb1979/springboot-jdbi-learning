@@ -7,6 +7,7 @@ import java.util.function.Supplier;
 import com.example.jdbitest.model.Product;
 import com.example.jdbitest.repository.ProductRepository;
 import com.example.jdbitest.service.exception.DuplicateProductNameException;
+import com.example.jdbitest.service.exception.ProductInUseException;
 import com.example.jdbitest.service.exception.ProductNotFoundException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -43,12 +44,14 @@ public class ProductService {
 
     @Transactional
     public void delete(long id) {
-        if (products.delete(id) == 0) {
+        int deleted = ConstraintViolations.onStillReferenced(
+                () -> products.delete(id), cause -> new ProductInUseException(id, cause));
+        if (deleted == 0) {
             throw new ProductNotFoundException(id);
         }
     }
 
     private static <T> T rejectingDuplicateName(String name, Supplier<T> write) {
-        return UniqueViolations.translate(write, cause -> new DuplicateProductNameException(name, cause));
+        return ConstraintViolations.onDuplicate(write, cause -> new DuplicateProductNameException(name, cause));
     }
 }

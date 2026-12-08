@@ -5,6 +5,7 @@ import java.util.function.Supplier;
 
 import com.example.jdbitest.model.Customer;
 import com.example.jdbitest.repository.CustomerRepository;
+import com.example.jdbitest.service.exception.CustomerInUseException;
 import com.example.jdbitest.service.exception.CustomerNotFoundException;
 import com.example.jdbitest.service.exception.DuplicateEmailException;
 import org.springframework.stereotype.Service;
@@ -42,12 +43,14 @@ public class CustomerService {
 
     @Transactional
     public void delete(long id) {
-        if (customers.delete(id) == 0) {
+        int deleted = ConstraintViolations.onStillReferenced(
+                () -> customers.delete(id), cause -> new CustomerInUseException(id, cause));
+        if (deleted == 0) {
             throw new CustomerNotFoundException(id);
         }
     }
 
     private static <T> T rejectingDuplicateEmail(String email, Supplier<T> write) {
-        return UniqueViolations.translate(write, cause -> new DuplicateEmailException(email, cause));
+        return ConstraintViolations.onDuplicate(write, cause -> new DuplicateEmailException(email, cause));
     }
 }

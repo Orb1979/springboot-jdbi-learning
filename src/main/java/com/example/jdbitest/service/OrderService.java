@@ -24,7 +24,7 @@ public class OrderService {
     public Order place(long customerId, List<NewOrderLine> lines) {
         long orderId = orders.insert(customerId)
                 .orElseThrow(() -> new UnknownCustomerException(customerId));
-        addLines(orderId, lines);
+        saveLines(orderId, lines);
         return find(orderId);
     }
 
@@ -33,10 +33,34 @@ public class OrderService {
         return find(id);
     }
 
-    private void addLines(long orderId, List<NewOrderLine> lines) {
-        int[] inserted = orders.insertLines(orderId, lines);
-        for (int i = 0; i < inserted.length; i++) {
-            if (inserted[i] == 0) {
+    @Transactional(readOnly = true)
+    public List<Order> list() {
+        return orders.findAll();
+    }
+
+    @Transactional
+    public Order replaceLines(long id, List<NewOrderLine> lines) {
+        lock(id);
+        orders.deleteLinesExcept(id, lines.stream().map(NewOrderLine::productId).toList());
+        saveLines(id, lines);
+        return find(id);
+    }
+
+    @Transactional
+    public void delete(long id) {
+        lock(id);
+        orders.deleteLines(id);
+        orders.delete(id);
+    }
+
+    private void lock(long id) {
+        orders.lock(id).orElseThrow(() -> new OrderNotFoundException(id));
+    }
+
+    private void saveLines(long orderId, List<NewOrderLine> lines) {
+        int[] saved = orders.saveLines(orderId, lines);
+        for (int i = 0; i < saved.length; i++) {
+            if (saved[i] == 0) {
                 throw new UnknownProductException(lines.get(i).productId());
             }
         }

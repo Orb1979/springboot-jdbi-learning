@@ -3,6 +3,7 @@ package com.example.jdbitest.config;
 import javax.sql.DataSource;
 
 import com.example.jdbitest.repository.CustomerRepository;
+import com.example.jdbitest.repository.ProductRepository;
 import org.jdbi.v3.core.Jdbi;
 import org.jdbi.v3.postgres.PostgresPlugin;
 import org.jdbi.v3.sqlobject.SqlObjectPlugin;
@@ -24,5 +25,10 @@ public class JdbiConfig {
     @Bean
     CustomerRepository customerRepository(Jdbi jdbi) {
         return jdbi.onDemand(CustomerRepository.class);
+    }
+
+    @Bean
+    ProductRepository productRepository(Jdbi jdbi) {
+        return jdbi.onDemand(ProductRepository.class);
     }
 }

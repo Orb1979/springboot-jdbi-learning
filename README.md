@@ -28,13 +28,20 @@ applied only when the database volume is first created.
 | `GET`    | `/customers/{id}` | `200`            |
 | `PUT`    | `/customers/{id}` | `200`            |
 | `DELETE` | `/customers/{id}` | `204`            |
+| `POST`   | `/products`       | `201` + Location |
+| `GET`    | `/products`       | `200`            |
+| `GET`    | `/products/{id}`  | `200`            |
+| `PUT`    | `/products/{id}`  | `200`            |
+| `DELETE` | `/products/{id}`  | `204`            |
 
 ```sh
 curl -i localhost:8080/customers -H 'Content-Type: application/json' \
   -d '{"name": "Ada Lovelace", "email": "ada@example.com"}'
 ```
 
-Both fields are required. Emails are unique, ignoring case (`409` on a duplicate).
+A customer has a `name` and an `email`; a product has a `name` and a `price` (zero or more, at most
+two decimals). All fields are required. Customer emails and product names are unique, ignoring case
+(`409` on a duplicate).
 
 ## Test
 

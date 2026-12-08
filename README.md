@@ -33,6 +33,8 @@ applied only when the database volume is first created.
 | `GET`    | `/products/{id}`  | `200`            |
 | `PUT`    | `/products/{id}`  | `200`            |
 | `DELETE` | `/products/{id}`  | `204`            |
+| `POST`   | `/orders`         | `201` + Location |
+| `GET`    | `/orders/{id}`    | `200`            |
 
 ```sh
 curl -i localhost:8080/customers -H 'Content-Type: application/json' \
@@ -42,6 +44,48 @@ curl -i localhost:8080/customers -H 'Content-Type: application/json' \
 A customer has a `name` and an `email`; a product has a `name` and a `price` (zero or more, at most
 two decimals). All fields are required. Leading and trailing whitespace is trimmed from text fields. Customer emails and product names are unique, ignoring case
 (`409` on a duplicate).
+
+An order needs a `customerId` and at least one line, each with a `productId` and a positive
+`quantity`. A product may appear only once per order, and an unknown customer or product gives `422`.
+Each line keeps the product's price at the time of ordering as `unitPrice`.
+
+```sh
+curl -i localhost:8080/orders -H 'Content-Type: application/json' \
+  -d '{"customerId": 1, "lines": [{"productId": 1, "quantity": 2}]}'
+```
+
+## Tables
+
+```mermaid
+erDiagram
+    customer ||--o{ orders : places
+    orders ||--|{ order_line : contains
+    product ||--o{ order_line : "appears on"
+
+    customer {
+        bigint id PK
+        varchar name
+        varchar email UK
+    }
+    orders {
+        bigint id PK
+        bigint customer_id FK
+        timestamptz placed_at
+    }
+    order_line {
+        bigint order_id PK, FK
+        bigint product_id PK, FK
+        integer quantity
+        numeric unit_price
+    }
+    product {
+        bigint id PK
+        varchar name UK
+        numeric price
+    }
+```
+
+The database does not itself require an order to have a line; the API enforces that.
 
 ## Test
 

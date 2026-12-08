@@ -33,7 +33,7 @@ class ProductIT {
 
     @BeforeEach
     void emptyTable() {
-        jdbcClient.sql("TRUNCATE product").update();
+        jdbcClient.sql("TRUNCATE product CASCADE").update();
     }
 
     @Test

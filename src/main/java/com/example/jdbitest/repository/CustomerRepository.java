@@ -22,6 +22,15 @@ public interface CustomerRepository {
     @SqlQuery("SELECT id, name, email FROM customer ORDER BY id")
     List<Customer> findAll();
 
+    @SqlQuery("""
+            SELECT id, name, email FROM customer
+            WHERE EXISTS (
+                SELECT 1
+                FROM regexp_split_to_table(lower(trim(:name)), '\\s+') AS term
+                WHERE term <> '' AND term = ANY (regexp_split_to_array(lower(customer.name), '\\s+')))
+            ORDER BY id""")
+    List<Customer> findByName(String name);
+
     @SqlQuery("UPDATE customer SET name = :name, email = :email WHERE id = :id RETURNING id, name, email")
     Optional<Customer> update(long id, String name, String email);
 

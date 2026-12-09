@@ -35,6 +35,11 @@ public class CustomerService {
         return customers.findAll();
     }
 
+    @Transactional(readOnly = true)
+    public List<Customer> listByName(String name) {
+        return customers.findByName(name);
+    }
+
     @Transactional
     public Customer update(long id, String name, String email) {
         return rejectingDuplicateEmail(email, () -> customers.update(id, name, email))

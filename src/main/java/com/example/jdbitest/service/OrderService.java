@@ -2,9 +2,11 @@ package com.example.jdbitest.service;
 
 import java.util.List;
 
+import com.example.jdbitest.model.CustomerSpending;
 import com.example.jdbitest.model.NewOrderLine;
 import com.example.jdbitest.model.Order;
 import com.example.jdbitest.model.OrderSummary;
+import com.example.jdbitest.model.Product;
 import com.example.jdbitest.repository.CustomerRepository;
 import com.example.jdbitest.repository.OrderRepository;
 import com.example.jdbitest.repository.ProductRepository;
@@ -57,6 +59,16 @@ public class OrderService {
     public List<OrderSummary> listByProduct(long productId) {
         products.findById(productId).orElseThrow(() -> new ProductNotFoundException(productId));
         return orders.findByProductId(productId);
+    }
+
+    @Transactional(readOnly = true)
+    public List<CustomerSpending> customerSpending() {
+        return orders.findCustomerSpending();
+    }
+
+    @Transactional(readOnly = true)
+    public List<Product> unorderedProducts() {
+        return orders.findUnorderedProducts();
     }
 
     @Transactional

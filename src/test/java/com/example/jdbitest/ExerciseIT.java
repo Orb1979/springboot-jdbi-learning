@@ -109,6 +109,27 @@ class ExerciseIT {
                 .expectBody().jsonPath("$.length()").isEqualTo(0);
     }
 
+    @Test
+    void exercise3_shouldTotalWhatEachCustomerSpent_includingThoseWithNoOrders() {
+        // Ada: 120.00 * 1 + 49.95 * 2 + 120.00 * 4 at the prices ordered, not the later 59.95.
+        // Alan: 49.95 * 3. Grace has ordered nothing.
+        client.get().uri("/customers/spending").exchange()
+                .expectStatus().isOk()
+                .expectBody().json("""
+                        [{"customer": {"id": %d}, "totalSpent": 699.90},
+                         {"customer": {"id": %d}, "totalSpent": 149.85},
+                         {"customer": {"id": %d}, "totalSpent": 0}]"""
+                        .formatted(ada, alan, grace), JsonCompareMode.LENIENT);
+    }
+
+    @Test
+    void exercise4_shouldListOnlyProductsNeverOrdered() {
+        client.get().uri("/products/unordered").exchange()
+                .expectStatus().isOk()
+                .expectBody().json("""
+                        [{"id": %d, "name": "Lamp", "price": 15.00}]""".formatted(lamp), JsonCompareMode.STRICT);
+    }
+
     private ObjectNode order(long id) {
         return client.get().uri("/orders/{id}", id).exchange()
                 .expectStatus().isOk()

@@ -49,6 +49,11 @@ public class CustomerController {
         return customerService.list().stream().map(CustomerResponse::from).toList();
     }
 
+    @GetMapping("/spending")
+    List<CustomerSpendingResponse> spending() {
+        return orderService.customerSpending().stream().map(CustomerSpendingResponse::from).toList();
+    }
+
     @GetMapping("/{id}/orders")
     List<OrderResponse> listOrders(@PathVariable long id) {
         return orderService.listByCustomer(id).stream().map(OrderResponse::from).toList();

@@ -49,6 +49,11 @@ public class ProductController {
         return productService.list().stream().map(ProductResponse::from).toList();
     }
 
+    @GetMapping("/unordered")
+    List<ProductResponse> listUnordered() {
+        return orderService.unorderedProducts().stream().map(ProductResponse::from).toList();
+    }
+
     @GetMapping("/{id}/orders")
     List<OrderSummaryResponse> listOrders(@PathVariable long id) {
         return orderService.listByProduct(id).stream().map(OrderSummaryResponse::from).toList();

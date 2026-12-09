@@ -4,6 +4,7 @@ import java.util.List;
 import java.util.Optional;
 
 import com.example.jdbitest.model.Customer;
+import com.example.jdbitest.model.CustomerSpending;
 import com.example.jdbitest.model.NewOrderLine;
 import com.example.jdbitest.model.Order;
 import com.example.jdbitest.model.OrderSummary;
@@ -72,6 +73,16 @@ public interface OrderRepository extends SqlObject {
     // Exercise 2 (see README): replace this method with your own join.
     default List<OrderSummary> findByProductId(long productId) {
         throw new UnsupportedOperationException("Exercise 2 is not solved yet");
+    }
+
+    // Exercise 3 (see README): replace this method with your own join.
+    default List<CustomerSpending> findCustomerSpending() {
+        throw new UnsupportedOperationException("Exercise 3 is not solved yet");
+    }
+
+    // Exercise 4 (see README): replace this method with your own query.
+    default List<Product> findUnorderedProducts() {
+        throw new UnsupportedOperationException("Exercise 4 is not solved yet");
     }
 
     // Deliberately uses the fluent API, so it can be compared with the annotated findById.

@@ -25,12 +25,14 @@ applied only when the database volume is first created.
 |----------|--------------------------|------------------|
 | `POST`   | `/customers`             | `201` + Location |
 | `GET`    | `/customers`             | `200`            |
+| `GET`    | `/customers/spending`    | `200`            |
 | `GET`    | `/customers/{id}`        | `200`            |
 | `GET`    | `/customers/{id}/orders` | `200`            |
 | `PUT`    | `/customers/{id}`        | `200`            |
 | `DELETE` | `/customers/{id}`        | `204`            |
 | `POST`   | `/products`              | `201` + Location |
 | `GET`    | `/products`              | `200`            |
+| `GET`    | `/products/unordered`    | `200`            |
 | `GET`    | `/products/{id}`         | `200`            |
 | `GET`    | `/products/{id}/orders`  | `200`            |
 | `PUT`    | `/products/{id}`         | `200`            |
@@ -101,7 +103,7 @@ The database does not itself require an order to have a line; the API enforces t
 
 ## Exercises
 
-Practise joins by writing the queries behind two endpoints. Each is an unimplemented method in
+Practise joins by writing the queries behind four endpoints. Each is an unimplemented method in
 `OrderRepository`, and its endpoint answers `500` until you replace it, for example with an
 `@SqlQuery` method or the fluent API. An unknown id already gives `404`.
 
@@ -111,6 +113,13 @@ Practise joins by writing the queries behind two endpoints. Each is an unimpleme
 2. **The orders containing a product, with who placed them** - `findByProductId`, behind
    `GET /products/{id}/orders`. Return each order's `id`, `placedAt` and `customer`, sorted by order
    id. A product that was never ordered gives `[]`.
+3. **Total spent per customer, including customers with no orders** - `findCustomerSpending`, behind
+   `GET /customers/spending`. Return each `customer` and `totalSpent`, the sum of quantity times
+   unit price over all their order lines, sorted by customer id. A customer with no orders has a
+   `totalSpent` of `0`. Think `LEFT JOIN` and `GROUP BY`.
+4. **Products that have never been ordered** - `findUnorderedProducts`, behind
+   `GET /products/unordered`. Return the products sorted by id, or `[]` if every product has been
+   ordered. This is an anti-join.
 
 Run the exercise tests, which fail until the queries are right:
 

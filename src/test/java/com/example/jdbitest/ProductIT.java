@@ -7,6 +7,7 @@ import java.net.URI;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.resttestclient.autoconfigure.AutoConfigureRestTestClient;
@@ -184,6 +185,71 @@ class ProductIT {
                 .exchange()
                 .expectStatus().isOk()
                 .expectBody().jsonPath("$.name").isEqualTo("Lamp");
+    }
+
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', value = {
+        "ote          | Notebook",
+        "NOTE         | Notebook",
+        "pen foun     | Fountain pen",
+        "'  desk   LAMP '| Desk lamp",
+    })
+    void shouldFindProducts_whenNameContainsAllWords_ignoringCaseAndOrder(String query, String expected) {
+        createNamed("Notebook");
+        createNamed("Fountain pen");
+        createNamed("Desk lamp");
+
+        client.get().uri("/products?name={name}", query).exchange()
+                .expectStatus().isOk()
+                .expectBody()
+                .jsonPath("$.length()").isEqualTo(1)
+                .jsonPath("$[0].name").isEqualTo(expected);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"pen lamp", "xyz"})
+    void shouldFindNoProducts_whenSomeWordIsMissing(String query) {
+        createNamed("Fountain pen");
+        createNamed("Desk lamp");
+
+        client.get().uri("/products?name={name}", query).exchange()
+                .expectStatus().isOk()
+                .expectBody()
+                .jsonPath("$.length()").isEqualTo(0);
+    }
+
+    @ParameterizedTest
+    @CsvSource({"%,100% cotton", "_,snake_case", "\\,back\\slash"})
+    void shouldMatchLikeWildcardsLiterally(String query, String expected) {
+        createNamed("100% cotton");
+        createNamed("snake_case");
+        createNamed("back\\\\slash");
+        createNamed("plain");
+
+        client.get().uri("/products?name={name}", query).exchange()
+                .expectStatus().isOk()
+                .expectBody()
+                .jsonPath("$.length()").isEqualTo(1)
+                .jsonPath("$[0].name").isEqualTo(expected);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", "   "})
+    void shouldListAllProductsInIdOrder_whenQueryIsBlank(String query) {
+        createNamed("Notebook");
+        createNamed("Desk lamp");
+
+        client.get().uri("/products?name={name}", query).exchange()
+                .expectStatus().isOk()
+                .expectBody()
+                .jsonPath("$.length()").isEqualTo(2)
+                .jsonPath("$[0].name").isEqualTo("Notebook")
+                .jsonPath("$[1].name").isEqualTo("Desk lamp");
+    }
+
+    private void createNamed(String jsonEscapedName) {
+        create("""
+                {"name": "%s", "price": 1}""".formatted(jsonEscapedName));
     }
 
     private URI create(String body) {

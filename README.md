@@ -32,6 +32,7 @@ applied only when the database volume is first created.
 | `DELETE` | `/customers/{id}`        | `204`            |
 | `POST`   | `/products`              | `201` + Location |
 | `GET`    | `/products`              | `200`            |
+| `GET`    | `/products?name={query}` | `200`            |
 | `GET`    | `/products/unordered`    | `200`            |
 | `GET`    | `/products/{id}`         | `200`            |
 | `GET`    | `/products/{id}/orders`  | `200`            |
@@ -51,6 +52,10 @@ curl -i localhost:8080/customers -H 'Content-Type: application/json' \
 A customer has a `name` and an `email`; a product has a `name` and a `price` (zero or more, at most
 two decimals). All fields are required. Leading and trailing whitespace is trimmed from text fields. Customer emails and product names are unique, ignoring case
 (`409` on a duplicate).
+
+`GET /products?name=pen foun` lists products whose name contains every word of the query,
+ignoring case and in any order, so it finds "Fountain pen". `%` and `_` match literally, and a blank
+query lists all products.
 
 An order needs a `customerId` and at least one line, each with a `productId` and a positive
 `quantity`. A product may appear only once per order, and an unknown customer or product gives `422`.

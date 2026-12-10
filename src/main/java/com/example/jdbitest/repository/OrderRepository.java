@@ -113,15 +113,11 @@ public interface OrderRepository extends SqlObject {
     @RegisterConstructorMapper(CustomerSpending.class)
     List<CustomerSpending> findCustomerSpending();
 
-
-        //     //LEFT JOIN orders o ON o.product_id = p.id
-
     // Products that have never been ordered - findUnorderedProducts, behind GET /products/unordered.
     // Return the products sorted by id, or [] if every product has been ordered. This is an anti-join
     @SqlQuery("""
         SELECT p.id, p.name, p.price
         FROM product p
-        LEFT JOIN order_line l ON l.product_id = p.id
         WHERE NOT EXISTS (SELECT 1 FROM order_line l WHERE l.product_id = p.id)
         order by p.id
         """)

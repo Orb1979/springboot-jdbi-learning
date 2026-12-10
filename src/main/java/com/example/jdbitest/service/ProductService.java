@@ -85,6 +85,4 @@ public class ProductService {
     private static String escapeLikeWildcards(String term) {
         return term.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_");
     }
-
-
 }

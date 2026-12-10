@@ -99,7 +99,7 @@ public interface OrderRepository extends SqlObject {
     // Get all spending for each customer
     // COALESCE(..., 0) turns NULL into 0. A customer with no lines gets NULL from SUM
     // customers with no Orders or orderLines should still be displayed with total spent 0 (Left join)
-    @SqlQuery(""" 
+    @SqlQuery("""
         SELECT c.id AS c_id,
                c.name AS c_name,
                c.email AS c_email,
@@ -119,7 +119,7 @@ public interface OrderRepository extends SqlObject {
         SELECT p.id, p.name, p.price
         FROM product p
         WHERE NOT EXISTS (SELECT 1 FROM order_line l WHERE l.product_id = p.id)
-        order by p.id
+        ORDER BY p.id
         """)
     @RegisterConstructorMapper(Product.class)
     List<Product> findUnorderedProducts();

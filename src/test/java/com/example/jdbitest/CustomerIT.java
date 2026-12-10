@@ -61,21 +61,6 @@ class CustomerIT {
     }
 
     @ParameterizedTest
-    @CsvSource({"Ada Lovelace,4", "lovelace ada,4"})
-    void shouldListCustomersContainingAnyWholeWord_ignoringCase(String query, int expected) {
-        create("Ada Lovelace", "ada1@example.com");
-        create("ada lovelace", "ada2@example.com");
-        create("Lovelace", "ada3@example.com");
-        create("Ada", "ada4@example.com");
-        create("Alan Turing", "alan@example.com");
-
-        client.get().uri("/customers?name={name}", query).exchange()
-            .expectStatus().isOk()
-            .expectBody()
-            .jsonPath("$.length()").isEqualTo(expected);
-    }
-
-    @ParameterizedTest
     @ValueSource(strings = {"Ad", "lace", " "})
     void shouldNotListCustomers_whenNoWholeWordMatches(String query) {
         create("Ada Lovelace", "ada1@example.com");

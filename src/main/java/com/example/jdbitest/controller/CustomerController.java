@@ -41,11 +41,6 @@ public class CustomerController {
         return customerService.list().stream().map(CustomerResponse::from).toList();
     }
 
-    @GetMapping(params = "name")
-    List<CustomerResponse> listByName(@RequestParam String name) {
-        return customerService.listByName(name).stream().map(CustomerResponse::from).toList();
-    }
-
     @GetMapping("/spending")
     List<CustomerSpendingResponse> spending() {
         return orderService.customerSpending().stream().map(CustomerSpendingResponse::from).toList();

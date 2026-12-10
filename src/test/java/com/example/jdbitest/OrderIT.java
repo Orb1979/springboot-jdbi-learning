@@ -15,7 +15,9 @@ import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.test.json.JsonCompareMode;
 import org.springframework.test.web.servlet.client.RestTestClient;
+import tools.jackson.databind.node.ObjectNode;
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @AutoConfigureRestTestClient
@@ -222,6 +224,104 @@ class OrderIT {
         client.delete().uri("/products/" + keyboard).exchange()
                 .expectStatus().isEqualTo(HttpStatus.CONFLICT)
                 .expectBody().jsonPath("$.detail").isEqualTo("Product " + keyboard + " is on an order");
+    }
+
+    @Test
+    void shouldListOnlyThatCustomersOrdersWithTheirLines() {
+        SampleOrders orders = placeSampleOrders();
+        String expected = "[%s,%s]".formatted(fetchOrder(orders.adasFirst()), fetchOrder(orders.adasSecond()));
+
+        client.get().uri("/customers/{id}/orders", ada).exchange()
+                .expectStatus().isOk()
+                .expectBody()
+                .json(expected, JsonCompareMode.STRICT);
+    }
+
+    @Test
+    void shouldListNothing_whenCustomerHasNoOrders() {
+        SampleOrders orders = placeSampleOrders();
+
+        client.get().uri("/customers/{id}/orders", orders.grace()).exchange()
+                .expectStatus().isOk()
+                .expectBody().jsonPath("$.length()").isEqualTo(0);
+    }
+
+    @Test
+    void shouldListOrdersContainingTheProductWithWhoPlacedThem() {
+        SampleOrders orders = placeSampleOrders();
+        String expected = "[%s,%s]".formatted(
+                fetchOrder(orders.adasFirst()).without("lines"), fetchOrder(orders.alans()).without("lines"));
+
+        client.get().uri("/products/{id}/orders", keyboard).exchange()
+                .expectStatus().isOk()
+                .expectBody().json(expected, JsonCompareMode.STRICT);
+    }
+
+    @Test
+    void shouldListNothing_whenProductWasNeverOrdered() {
+        SampleOrders orders = placeSampleOrders();
+
+        client.get().uri("/products/{id}/orders", orders.lamp()).exchange()
+                .expectStatus().isOk()
+                .expectBody().jsonPath("$.length()").isEqualTo(0);
+    }
+
+    @Test
+    void shouldTotalWhatEachCustomerSpent_includingThoseWithNoOrders() {
+        SampleOrders orders = placeSampleOrders();
+
+        // Ada: 120.00 * 1 + 49.95 * 2 + 120.00 * 4 at the prices ordered, not the later 59.95.
+        // Alan: 49.95 * 3. Grace has ordered nothing.
+        client.get().uri("/customers/spending").exchange()
+                .expectStatus().isOk()
+                .expectBody().json("""
+                        [{"customer": {"id": %d}, "totalSpent": 699.90},
+                         {"customer": {"id": %d}, "totalSpent": 149.85},
+                         {"customer": {"id": %d}, "totalSpent": 0}]"""
+                        .formatted(ada, orders.alan(), orders.grace()), JsonCompareMode.LENIENT);
+    }
+
+    @Test
+    void shouldListOnlyProductsNeverOrdered() {
+        SampleOrders orders = placeSampleOrders();
+
+        client.get().uri("/products/unordered").exchange()
+                .expectStatus().isOk()
+                .expectBody().json("""
+                        [{"id": %d, "name": "Lamp", "price": 15.00}]""".formatted(orders.lamp()),
+                        JsonCompareMode.STRICT);
+    }
+
+    private record SampleOrders(long alan, long grace, long lamp, long adasFirst, long adasSecond, long alans) {
+    }
+
+    // Two customers with orders, one without, and a product never ordered.
+    private SampleOrders placeSampleOrders() {
+        long alan = createdId("/customers", """
+                {"name": "Alan Turing", "email": "alan@example.com"}""");
+        long grace = createdId("/customers", """
+                {"name": "Grace Hopper", "email": "grace@example.com"}""");
+        long lamp = createdId("/products", """
+                {"name": "Lamp", "price": 15.00}""");
+        long adasFirst = createdId("/orders", order(ada, line(desk, 1), line(keyboard, 2)));
+        long adasSecond = createdId("/orders", order(ada, line(desk, 4)));
+        long alans = createdId("/orders", order(alan, line(keyboard, 3)));
+
+        // A later price change tells the ordered price apart from the current one.
+        changePrice(keyboard, "Keyboard", "59.95");
+
+        // Makes date order and storage order differ from id order, which the results must follow.
+        jdbcClient.sql("UPDATE orders SET placed_at = placed_at + INTERVAL '1 day' WHERE id = ?")
+                .param(adasFirst)
+                .update();
+        return new SampleOrders(alan, grace, lamp, adasFirst, adasSecond, alans);
+    }
+
+    private ObjectNode fetchOrder(long id) {
+        return client.get().uri("/orders/{id}", id).exchange()
+                .expectStatus().isOk()
+                .returnResult(ObjectNode.class)
+                .getResponseBody();
     }
 
     private void changePrice(long productId, String name, String price) {

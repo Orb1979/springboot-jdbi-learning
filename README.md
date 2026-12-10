@@ -101,32 +101,6 @@ erDiagram
 
 The database does not itself require an order to have a line; the API enforces that.
 
-## Exercises
-
-Practise joins by writing the queries behind four endpoints. Each is an unimplemented method in
-`OrderRepository`, and its endpoint answers `500` until you replace it, for example with an
-`@SqlQuery` method or the fluent API. An unknown id already gives `404`.
-
-1. **A customer's orders with their lines** - `findByCustomerId`, behind
-   `GET /customers/{id}/orders`. Return the same shape as `GET /orders/{id}`, with orders sorted by
-   id and lines by product id. A customer with no orders gives `[]`.
-2. **The orders containing a product, with who placed them** - `findByProductId`, behind
-   `GET /products/{id}/orders`. Return each order's `id`, `placedAt` and `customer`, sorted by order
-   id. A product that was never ordered gives `[]`.
-3. **Total spent per customer, including customers with no orders** - `findCustomerSpending`, behind
-   `GET /customers/spending`. Return each `customer` and `totalSpent`, the sum of quantity times
-   unit price over all their order lines, sorted by customer id. A customer with no orders has a
-   `totalSpent` of `0`. Think `LEFT JOIN` and `GROUP BY`.
-4. **Products that have never been ordered** - `findUnorderedProducts`, behind
-   `GET /products/unordered`. Return the products sorted by id, or `[]` if every product has been
-   ordered. This is an anti-join.
-
-Run the exercise tests, which fail until the queries are right:
-
-```sh
-./mvnw verify -Pexercises
-```
-
 A migration adds sample customers, products and orders to try the endpoints with, including a
 customer with no orders and a product that was never ordered. Look up their ids with
 `GET /customers` and `GET /products`.
@@ -137,4 +111,4 @@ customer with no orders and a product that was never ordered. Look up their ids 
 ./mvnw verify
 ```
 
-This leaves out the exercise tests. The tests start their own PostgreSQL with Testcontainers, so Docker must be running.
+The tests start their own PostgreSQL with Testcontainers, so Docker must be running.

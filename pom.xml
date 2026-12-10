@@ -16,8 +16,6 @@
 	<properties>
 		<java.version>21</java.version>
 		<jdbi.version>3.55.0</jdbi.version>
-		<!-- The exercise tests fail until solved; the "exercises" profile runs them. -->
-		<excludedGroups>exercise</excludedGroups>
 	</properties>
 	<dependencyManagement>
 		<dependencies>
@@ -94,15 +92,5 @@
 			</plugin>
 		</plugins>
 	</build>
-
-	<profiles>
-		<profile>
-			<id>exercises</id>
-			<properties>
-				<groups>exercise</groups>
-				<excludedGroups/>
-			</properties>
-		</profile>
-	</profiles>
 
 </project>

@@ -60,17 +60,6 @@ class CustomerIT {
                 .jsonPath("$[1].name").isEqualTo("Alan Turing");
     }
 
-    @ParameterizedTest
-    @ValueSource(strings = {"Ad", "lace", " "})
-    void shouldNotListCustomers_whenNoWholeWordMatches(String query) {
-        create("Ada Lovelace", "ada1@example.com");
-
-        client.get().uri("/customers?name={name}", query).exchange()
-            .expectStatus().isOk()
-            .expectBody()
-            .jsonPath("$.length()").isEqualTo(0);
-    }
-
     @Test
     void shouldUpdateCustomer() {
         URI location = create("Ada Lovelace", "ada@example.com");

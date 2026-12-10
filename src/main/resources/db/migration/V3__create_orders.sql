@@ -6,6 +6,7 @@ CREATE TABLE orders (
 
 CREATE INDEX orders_customer_id_idx ON orders (customer_id);
 
+-- unit_price is a copy of product.price made when the order is placed.
 CREATE TABLE order_line (
     order_id   BIGINT         NOT NULL REFERENCES orders (id),
     product_id BIGINT         NOT NULL REFERENCES product (id),
